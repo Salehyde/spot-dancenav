@@ -3,7 +3,7 @@ import { USAGE, formatSG } from '../lib/constants'
 
 const ORDER = { shelter: 0, legality: 1, feature: 2 }
 
-export default function VenueCard({ venue, canManage, onClose, onDelete }) {
+export default function VenueCard({ venue, canEdit, canDelete, onClose, onEdit, onDelete }) {
   const usage = USAGE.find((u) => u.id === venue.usage_type)
   const labels = (venue.venue_labels ?? [])
     .map((vl) => vl.labels)
@@ -36,7 +36,10 @@ export default function VenueCard({ venue, canManage, onClose, onDelete }) {
         {venue.description && <p className="desc">{venue.description}</p>}
 
         <p className="meta">
-          Posted by <strong>{venue.profiles?.display_name ?? 'Unknown'}</strong> on {formatSG(venue.created_at)}
+          Posted by <strong>{venue.creator?.display_name ?? 'Unknown'}</strong> on {formatSG(venue.created_at)}
+          {venue.updated_at && (
+            <><br />Last edited by <strong>{venue.updater?.display_name ?? 'Unknown'}</strong> on {formatSG(venue.updated_at)}</>
+          )}
           <br />Last verified {new Date(venue.last_verified).toLocaleDateString('en-SG', { dateStyle: 'medium' })}
         </p>
         <p className="disclaimer">
@@ -45,7 +48,8 @@ export default function VenueCard({ venue, canManage, onClose, onDelete }) {
 
         <div className="card-actions">
           <a className="btn primary" href={directions} target="_blank" rel="noreferrer">Get directions</a>
-          {canManage && <button className="btn danger" onClick={() => onDelete(venue)}>Delete pin</button>}
+          {canEdit && <button className="btn" onClick={() => onEdit(venue)}>Edit</button>}
+          {canDelete && <button className="btn danger" onClick={() => onDelete(venue)}>Delete pin</button>}
         </div>
       </div>
     </aside>

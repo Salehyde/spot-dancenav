@@ -1,65 +1,54 @@
-import { useEffect } from "react";
-import {
-  MapContainer,
-  TileLayer,
-  GeoJSON,
-  Marker,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import outline from "../data/singapore.json";
-import { SG_BOUNDS, SG_VIEW, USAGE } from "../lib/constants";
+import { useEffect } from 'react'
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { SG_BOUNDS, SG_VIEW, USAGE } from '../lib/constants'
 
-const colorOf = (id) => USAGE.find((u) => u.id === id)?.color ?? "#7a3cff";
+const colorOf = (id) => USAGE.find((u) => u.id === id)?.color ?? '#7a3cff'
 
 const pinIcon = (color, selected) =>
   L.divIcon({
-    className: "pin-wrap",
-    html: `<span class="pin ${selected ? "pin-selected" : ""}" style="--c:${color}"></span>`,
+    className: 'pin-wrap',
+    html: `<span class="pin ${selected ? 'pin-selected' : ''}" style="--c:${color}"></span>`,
     iconSize: [26, 26],
     iconAnchor: [13, 26],
-  });
+  })
 
-function MapEvents({ addMode, onPick, onBackgroundClick }) {
+function MapEvents({ mode, onPick, onEditMove, onBackgroundClick }) {
   useMapEvents({
     click(e) {
-      if (addMode) onPick(e.latlng);
-      else onBackgroundClick();
+      if (mode === 'add') onPick(e.latlng)
+      else if (mode === 'edit') onEditMove({ lat: e.latlng.lat, lng: e.latlng.lng })
+      else onBackgroundClick()
     },
-  });
-  return null;
+  })
+  return null
 }
 
 function FlyToSelected({ venue }) {
-  const map = useMap();
+  const map = useMap()
   useEffect(() => {
-    if (!venue) return;
-    const zoom = Math.max(map.getZoom(), 14);
-    let target = L.latLng(venue.lat, venue.lng);
+    if (!venue) return
+    const zoom = Math.max(map.getZoom(), 14)
+    let target = L.latLng(venue.lat, venue.lng)
     // On phones the card is a bottom sheet, so shift the view to keep the pin visible above it.
     if (window.innerWidth <= 768) {
-      const p = map.project(target, zoom);
-      target = map.unproject(p.add([0, window.innerHeight * 0.2]), zoom);
+      const p = map.project(target, zoom)
+      target = map.unproject(p.add([0, window.innerHeight * 0.2]), zoom)
     }
-    map.flyTo(target, zoom, { duration: 0.6 });
+    map.flyTo(target, zoom, { duration: 0.6 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [venue?.id]);
-  return null;
+  }, [venue?.id])
+  return null
 }
 
-export default function MapView({
-  venues,
-  selected,
-  onSelect,
-  addMode,
-  onPick,
-  draftPos,
-}) {
+// edit = { venue, pos: {lat, lng} } while a pin is being moved, otherwise null
+export default function MapView({ venues, selected, onSelect, addMode, onPick, draftPos, edit, onEditMove }) {
+  const mode = edit ? 'edit' : addMode ? 'add' : 'view'
+
   return (
     <MapContainer
-      className={`map ${addMode ? "adding" : ""}`}
+      className={`map ${mode !== 'view' ? 'adding' : ''}`}
       bounds={SG_VIEW}
       boundsOptions={{ padding: [20, 20] }}
       zoomSnap={0.5}
@@ -73,24 +62,10 @@ export default function MapView({
         maxZoom={19}
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
-      {/* <GeoJSON
-        data={outline}
-        interactive={false}
-        style={{
-          color: "#1c1633",
-          weight: 2,
-          fillColor: "#7a3cff",
-          fillOpacity: 0.05,
-        }}
-      /> */}
-      <MapEvents
-        addMode={addMode}
-        onPick={onPick}
-        onBackgroundClick={() => onSelect(null)}
-      />
+      <MapEvents mode={mode} onPick={onPick} onEditMove={onEditMove} onBackgroundClick={() => onSelect(null)} />
       <FlyToSelected venue={selected} />
 
-      {venues.map((v) => (
+      {venues.filter((v) => v.id !== edit?.venue.id).map((v) => (
         <Marker
           key={v.id}
           position={[v.lat, v.lng]}
@@ -100,12 +75,22 @@ export default function MapView({
           title={v.name}
         />
       ))}
-      {draftPos && (
+
+      {edit && (
         <Marker
-          position={[draftPos.lat, draftPos.lng]}
-          icon={pinIcon("#6b6580", true)}
+          position={[edit.pos.lat, edit.pos.lng]}
+          icon={pinIcon(colorOf(edit.venue.usage_type), true)}
+          draggable
+          eventHandlers={{
+            dragend: (e) => {
+              const { lat, lng } = e.target.getLatLng()
+              onEditMove({ lat, lng })
+            },
+          }}
         />
       )}
+
+      {draftPos && <Marker position={[draftPos.lat, draftPos.lng]} icon={pinIcon('#6b6580', true)} />}
     </MapContainer>
-  );
+  )
 }

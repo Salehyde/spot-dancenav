@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { processImage } from '../lib/image'
 import { REGIONS, USAGE, LEVELS, guessRegion } from '../lib/constants'
+
+const todaySG = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' }) // YYYY-MM-DD
 
 function Segmented({ value, onChange, options, label }) {
   return (
@@ -16,19 +18,35 @@ function Segmented({ value, onChange, options, label }) {
   )
 }
 
-export default function PinFormModal({ position, user, onClose, onSaved }) {
+// Pass `venue` to edit an existing spot; leave it out to create a new one.
+export default function PinFormModal({ venue, position, user, onClose, onSaved }) {
+  const editing = !!venue
+  const currentLabels = (venue?.venue_labels ?? []).map((vl) => vl.labels).filter(Boolean)
+  const originalIds = new Set(currentLabels.map((l) => l.id))
+  const labelOf = (cat) => currentLabels.find((l) => l.category === cat)?.id ?? null
+
   const [labels, setLabels] = useState([])
   const [f, setF] = useState({
-    name: '', usage: 'practice', region: guessRegion(position.lat, position.lng),
-    crowd: 2, popularity: 2, description: '', bestTime: '',
+    name: venue?.name ?? '',
+    usage: venue?.usage_type ?? 'practice',
+    region: venue?.region ?? guessRegion(position.lat, position.lng),
+    crowd: venue?.crowd_level ?? 2,
+    popularity: venue?.popularity ?? 2,
+    description: venue?.description ?? '',
+    bestTime: venue?.best_time ?? '',
   })
-  const [shelter, setShelter] = useState(null)
-  const [legality, setLegality] = useState(null)
-  const [features, setFeatures] = useState(new Set())
+  const [shelter, setShelter] = useState(labelOf('shelter'))
+  const [legality, setLegality] = useState(labelOf('legality'))
+  const [features, setFeatures] = useState(
+    new Set(currentLabels.filter((l) => l.category === 'feature').map((l) => l.id))
+  )
   const [image, setImage] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [removeImage, setRemoveImage] = useState(false)
+  const [verified, setVerified] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const fileRef = useRef(null)
 
   useEffect(() => {
     supabase.from('labels').select('*').order('id').then(({ data }) => setLabels(data ?? []))
@@ -44,11 +62,19 @@ export default function PinFormModal({ position, user, onClose, onSaved }) {
       const out = await processImage(file)
       setImage(out)
       setPreview(URL.createObjectURL(out.blob))
+      setRemoveImage(false)
       setError('')
     } catch (err) {
       setError(err.message)
       e.target.value = ''
     }
+  }
+
+  function dropPhoto() {
+    setImage(null)
+    setPreview(null)
+    setRemoveImage(true)
+    if (fileRef.current) fileRef.current.value = ''
   }
 
   function toggleFeature(id) {
@@ -68,7 +94,7 @@ export default function PinFormModal({ position, user, onClose, onSaved }) {
 
     setSaving(true)
     try {
-      let image_url = null
+      let image_url = removeImage ? null : (venue?.image_url ?? null)
       if (image) {
         const path = `${user.id}/${crypto.randomUUID()}.${image.ext}`
         const { error: upErr } = await supabase.storage.from('venue-images')
@@ -77,7 +103,7 @@ export default function PinFormModal({ position, user, onClose, onSaved }) {
         image_url = supabase.storage.from('venue-images').getPublicUrl(path).data.publicUrl
       }
 
-      const { data: venue, error: vErr } = await supabase.from('venues').insert({
+      const fields = {
         name: f.name.trim(),
         usage_type: f.usage,
         region: f.region,
@@ -88,27 +114,55 @@ export default function PinFormModal({ position, user, onClose, onSaved }) {
         image_url,
         lat: position.lat,
         lng: position.lng,
-        created_by: user.id,
-      }).select('id').single()
-      if (vErr) throw vErr
+      }
 
-      const ids = [shelter, legality, ...features]
-      const { error: lErr } = await supabase.from('venue_labels')
-        .insert(ids.map((label_id) => ({ venue_id: venue.id, label_id })))
-      if (lErr) throw lErr
+      let venueId
+      if (editing) {
+        const patch = verified ? { ...fields, last_verified: todaySG() } : fields
+        const { data, error: vErr } = await supabase.from('venues')
+          .update(patch).eq('id', venue.id).select('id')
+        if (vErr) throw vErr
+        if (!data?.length) throw new Error('Saving was blocked. Check that your admin account is approved.')
+        venueId = venue.id
+      } else {
+        const { data, error: vErr } = await supabase.from('venues')
+          .insert({ ...fields, created_by: user.id }).select('id').single()
+        if (vErr) throw vErr
+        venueId = data.id
+      }
 
-      onSaved(venue.id)
+      // Only touch the labels that actually changed
+      const wanted = new Set([shelter, legality, ...features])
+      const toAdd = [...wanted].filter((id) => !originalIds.has(id))
+      const toRemove = [...originalIds].filter((id) => !wanted.has(id))
+      if (toRemove.length) {
+        const { error: dErr } = await supabase.from('venue_labels')
+          .delete().eq('venue_id', venueId).in('label_id', toRemove)
+        if (dErr) throw dErr
+      }
+      if (toAdd.length) {
+        const { error: lErr } = await supabase.from('venue_labels')
+          .insert(toAdd.map((label_id) => ({ venue_id: venueId, label_id })))
+        if (lErr) throw lErr
+      }
+
+      onSaved(venueId)
     } catch (err) {
       setError(err.message)
       setSaving(false)
     }
   }
 
+  const shownPhoto = preview ?? (!removeImage ? venue?.image_url : null)
+
   return (
     <div className="overlay" onClick={onClose}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h2>New spot</h2>
-        <p className="muted">{position.lat.toFixed(5)}, {position.lng.toFixed(5)}</p>
+        <h2>{editing ? 'Edit spot' : 'New spot'}</h2>
+        <p className="muted">
+          Pin location: {position.lat.toFixed(5)}, {position.lng.toFixed(5)}
+          {editing && ' (Cancel and drag the pin on the map to change it.)'}
+        </p>
 
         <label>Location name *
           <input value={f.name} onChange={(e) => set('name')(e.target.value)} maxLength={100} required />
@@ -163,15 +217,29 @@ export default function PinFormModal({ position, user, onClose, onSaved }) {
           <textarea rows={4} value={f.description} onChange={(e) => set('description')(e.target.value)} maxLength={1000} />
         </label>
 
-        <label>Photo (optional, JPG or PNG)
-          <input type="file" accept="image/png,image/jpeg" onChange={pickFile} />
+        <label>{editing && venue?.image_url ? 'Replace photo (JPG or PNG)' : 'Photo (optional, JPG or PNG)'}
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg" onChange={pickFile} />
         </label>
-        {preview && <img className="preview" src={preview} alt="Selected upload preview" />}
+        {shownPhoto && (
+          <>
+            <img className="preview" src={shownPhoto} alt="Spot photo preview" />
+            <button type="button" className="btn" onClick={dropPhoto}>Remove photo</button>
+          </>
+        )}
+
+        {editing && (
+          <label className="check">
+            <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+            I've checked this spot is still accurate (sets "last verified" to today)
+          </label>
+        )}
 
         {error && <p className="error" role="alert">{error}</p>}
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" disabled={saving}>{saving ? 'Saving…' : 'Save pin'}</button>
+          <button className="btn primary" disabled={saving}>
+            {saving ? 'Saving…' : editing ? 'Save changes' : 'Save pin'}
+          </button>
         </div>
       </form>
     </div>
