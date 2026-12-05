@@ -10,7 +10,7 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import outline from "../data/singapore.json";
-import { SG_BOUNDS, SG_CENTER, USAGE } from "../lib/constants";
+import { SG_BOUNDS, SG_VIEW, USAGE } from "../lib/constants";
 
 const colorOf = (id) => USAGE.find((u) => u.id === id)?.color ?? "#7a3cff";
 
@@ -60,8 +60,9 @@ export default function MapView({
   return (
     <MapContainer
       className={`map ${addMode ? "adding" : ""}`}
-      center={SG_CENTER}
-      zoom={11}
+      bounds={SG_VIEW}
+      boundsOptions={{ padding: [20, 20] }}
+      zoomSnap={0.5}
       minZoom={10}
       maxZoom={18}
       maxBounds={SG_BOUNDS}
