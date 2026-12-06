@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 export function useAuth() {
-  const [session, setSession] = useState(null)
+  const [session, setSession] = useState(undefined) // undefined = still loading
   const [profile, setProfile] = useState(null)
 
   useEffect(() => {
@@ -12,23 +12,26 @@ export function useAuth() {
   }, [])
 
   const userId = session?.user?.id
-  const refreshProfile = useCallback(async () => {
-    if (!userId) return setProfile(null)
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).single()
-    setProfile(data)
+  useEffect(() => {
+    if (!userId) { setProfile(null); return }
+    let alive = true
+    supabase.from('profiles').select('*').eq('id', userId).single()
+      .then(({ data }) => { if (alive) setProfile(data) })
+    return () => { alive = false }
   }, [userId])
 
-  useEffect(() => { refreshProfile() }, [refreshProfile])
-
+  const role = profile?.role
   return {
+    ready: session !== undefined,
     user: session?.user ?? null,
     profile,
-    isApproved: !!profile?.approved,
-    isSuper: !!profile?.approved && profile?.role === 'superadmin',
-    refreshProfile,
+    isAdmin: role === 'admin' || role === 'superadmin',
+    isSuper: role === 'superadmin',
     signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
     signUp: (email, password, displayName) =>
       supabase.auth.signUp({ email, password, options: { data: { display_name: displayName } } }),
+    signInWithGoogle: () =>
+      supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } }),
     signOut: () => supabase.auth.signOut(),
   }
 }

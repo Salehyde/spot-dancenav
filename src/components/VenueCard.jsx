@@ -3,7 +3,7 @@ import { USAGE, formatSG } from '../lib/constants'
 
 const ORDER = { shelter: 0, legality: 1, feature: 2 }
 
-export default function VenueCard({ venue, canEdit, canDelete, onClose, onEdit, onDelete }) {
+export default function VenueCard({ venue, isFav, onToggleFav, canEdit, canDelete, onClose, onEdit, onDelete }) {
   const usage = USAGE.find((u) => u.id === venue.usage_type)
   const labels = (venue.venue_labels ?? [])
     .map((vl) => vl.labels)
@@ -48,6 +48,9 @@ export default function VenueCard({ venue, canEdit, canDelete, onClose, onEdit, 
 
         <div className="card-actions">
           <a className="btn primary" href={directions} target="_blank" rel="noreferrer">Get directions</a>
+          <button className={`btn heart ${isFav ? 'on' : ''}`} aria-pressed={isFav} onClick={() => onToggleFav(venue)}>
+            {isFav ? '♥ Saved' : '♡ Save'}
+          </button>
           {canEdit && <button className="btn" onClick={() => onEdit(venue)}>Edit</button>}
           {canDelete && <button className="btn danger" onClick={() => onDelete(venue)}>Delete pin</button>}
         </div>
