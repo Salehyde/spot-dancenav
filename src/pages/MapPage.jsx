@@ -117,6 +117,7 @@ export default function MapPage({ auth }) {
                   {addMode ? 'Cancel' : '+ Add pin'}
                 </button>
               )}
+              {auth.isAdmin && <button className="btn light" onClick={() => navigate('/activity')}>Activity</button>}
               {auth.isSuper && <button className="btn light" onClick={() => setModal('admin')}>Admins</button>}
               <button className="btn light" onClick={auth.signOut}>Log out</button>
             </>
@@ -152,6 +153,7 @@ export default function MapPage({ auth }) {
             canDelete={canDelete}
             onClose={() => setSelectedId(null)}
             onEdit={startEdit}
+            onHistory={(v) => navigate(`/activity?pin=${v.id}`)}
             onDelete={deleteVenue}
           />
         )}
