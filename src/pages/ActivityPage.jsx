@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { formatDMY, formatHM, sgMinutes } from '../lib/format'
 import { TYPES, TYPE_LABEL, clip, shortText, toMinutes } from '../lib/activity'
 import ActivityDetail from '../components/ActivityDetail'
+import { useToast } from '../components/Toasts'
 
 const PAGE = 500
 
@@ -11,6 +12,7 @@ const dayStart = (ymd) => new Date(`${ymd}T00:00:00+08:00`).toISOString()
 const dayEnd = (ymd) => new Date(`${ymd}T23:59:59.999+08:00`).toISOString()
 
 export default function ActivityPage({ auth }) {
+  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const pin = params.get('pin')
 
@@ -28,6 +30,11 @@ export default function ActivityPage({ auth }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(new Set())
+
+  // Non-admins are sent back to the map with an explanation
+  useEffect(() => {
+    if (auth.ready && !auth.isAdmin) toast.error('The activity log is only available to admins.')
+  }, [auth.ready, auth.isAdmin, toast])
 
   // Close the activity-type dropdown when clicking elsewhere or pressing Escape
   const typeRef = useRef(null)

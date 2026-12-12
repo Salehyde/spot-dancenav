@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useToast } from '../components/Toasts'
+import { friendlyError, isNetworkError } from '../lib/errors'
 import MapView from '../components/MapView'
 import Filters from '../components/Filters'
 import VenueCard from '../components/VenueCard'
 import AdminPanel from '../components/AdminPanel'
 import PinFormModal from '../components/PinFormModal'
 import SavedModal from '../components/SavedModal'
+import GuideModal from '../components/GuideModal'
 
 export default function MapPage({ auth }) {
   const navigate = useNavigate()
+  const toast = useToast()
   const [venues, setVenues] = useState([])
   const [loadError, setLoadError] = useState('')
   const [region, setRegion] = useState('all')
@@ -20,7 +24,7 @@ export default function MapPage({ auth }) {
   const [edit, setEdit] = useState(null)           // { id, pos: {lat, lng} } while moving/editing a pin
   const [showEditForm, setShowEditForm] = useState(false)
   const [savingPos, setSavingPos] = useState(false)
-  const [modal, setModal] = useState(null)         // 'admin' | 'saved' | null
+  const [modal, setModal] = useState(null)         // 'admin' | 'saved' | 'guide' | null
   const [favIds, setFavIds] = useState(new Set())
 
   const load = useCallback(async () => {
@@ -31,9 +35,16 @@ export default function MapPage({ auth }) {
         updater:profiles!updated_by(display_name),
         venue_labels(labels(id, name, category))`)
       .order('created_at', { ascending: false })
-    if (error) setLoadError(error.message)
-    else { setVenues(data); setLoadError('') }
-  }, [])
+    if (error) {
+      setLoadError(error.message)
+      toast.error(isNetworkError(error)
+        ? friendlyError(error)
+        : `Couldn’t load the spots: ${error.message}`)
+    } else {
+      setVenues(data)
+      setLoadError('')
+    }
+  }, [toast])
   useEffect(() => { load() }, [load])
 
   // Favourites for whoever is logged in
@@ -45,14 +56,22 @@ export default function MapPage({ auth }) {
   }, [userId])
 
   async function toggleFav(v) {
-    if (!auth.user) return navigate('/login')
+    if (!auth.user) {
+      toast.info('Log in to save spots to your favourites.')
+      return navigate('/login')
+    }
     const had = favIds.has(v.id)
     const flip = () => setFavIds((s) => { const n = new Set(s); n.has(v.id) ? n.delete(v.id) : n.add(v.id); return n })
     flip() // update the heart straight away
     const { error } = had
       ? await supabase.from('favourites').delete().eq('venue_id', v.id).eq('user_id', auth.user.id)
       : await supabase.from('favourites').insert({ user_id: auth.user.id, venue_id: v.id })
-    if (error) { flip(); alert(error.message) }
+    if (error) {
+      flip()
+      toast.error(friendlyError(error, 'Couldn’t update your favourites. Please try again.'))
+    } else {
+      toast.success(had ? `Removed “${v.name}” from your favourites.` : `Saved “${v.name}” to your favourites.`)
+    }
   }
 
   const filtered = useMemo(() => venues.filter((v) =>
@@ -83,7 +102,10 @@ export default function MapPage({ auth }) {
     const { data, error } = await supabase.from('venues')
       .update({ lat: edit.pos.lat, lng: edit.pos.lng }).eq('id', edit.id).select('id')
     setSavingPos(false)
-    if (error || !data?.length) return alert(error?.message ?? 'Saving was blocked. Check that you have admin access.')
+    if (error || !data?.length) {
+      return toast.error(friendlyError(error, 'Saving was blocked. Check that you have admin access.'))
+    }
+    toast.success(`Updated the location of “${editVenue.name}”.`)
     setEdit(null)
     load()
   }
@@ -91,7 +113,8 @@ export default function MapPage({ auth }) {
   async function deleteVenue(v) {
     if (!window.confirm(`Delete "${v.name}"? This cannot be undone.`)) return
     const { error } = await supabase.from('venues').delete().eq('id', v.id)
-    if (error) return alert(error.message)
+    if (error) return toast.error(friendlyError(error, `Couldn’t delete “${v.name}”: ${error.message}`))
+    toast.success(`Deleted “${v.name}”.`)
     setSelectedId(null)
     load()
   }
@@ -102,10 +125,20 @@ export default function MapPage({ auth }) {
     setModal(null)
   }
 
+  async function logOut() {
+    await auth.signOut()
+    toast.info('You’ve been logged out.')
+  }
+
   return (
     <div className="app">
       <header className="topbar">
-        <h1>Dance Spots SG</h1>
+        <div className="brand">
+          <h1>Dance Spots SG</h1>
+          <button className="btn light guide-btn" aria-label="Open the guide" onClick={() => setModal('guide')}>
+            <span className="guide-q" aria-hidden="true">?</span><span className="guide-label">Guide</span>
+          </button>
+        </div>
         <nav className="top-actions">
           {auth.user ? (
             <>
@@ -119,7 +152,7 @@ export default function MapPage({ auth }) {
               )}
               {auth.isAdmin && <button className="btn light" onClick={() => navigate('/activity')}>Activity</button>}
               {auth.isSuper && <button className="btn light" onClick={() => setModal('admin')}>Admins</button>}
-              <button className="btn light" onClick={auth.signOut}>Log out</button>
+              <button className="btn light" onClick={logOut}>Log out</button>
             </>
           ) : (
             <button className="btn light" onClick={() => navigate('/login')}>Log in</button>
@@ -172,6 +205,7 @@ export default function MapPage({ auth }) {
         )}
       </main>
 
+      {modal === 'guide' && <GuideModal loggedIn={!!auth.user} onClose={() => setModal(null)} />}
       {modal === 'admin' && <AdminPanel selfId={auth.user.id} onClose={() => setModal(null)} />}
       {modal === 'saved' && (
         <SavedModal venues={savedVenues} onOpen={openSaved} onRemove={toggleFav} onClose={() => setModal(null)} />
@@ -182,7 +216,12 @@ export default function MapPage({ auth }) {
           position={draftPos}
           user={auth.user}
           onClose={() => setDraftPos(null)}
-          onSaved={async (id) => { setDraftPos(null); await load(); setSelectedId(id) }}
+          onSaved={async (id, name) => {
+            setDraftPos(null)
+            toast.success(`Created “${name}”.`)
+            await load()
+            setSelectedId(id)
+          }}
         />
       )}
 
@@ -192,7 +231,13 @@ export default function MapPage({ auth }) {
           position={edit.pos}
           user={auth.user}
           onClose={() => setShowEditForm(false)}
-          onSaved={async (id) => { setShowEditForm(false); setEdit(null); await load(); setSelectedId(id) }}
+          onSaved={async (id, name) => {
+            setShowEditForm(false)
+            setEdit(null)
+            toast.success(`Updated “${name}”.`)
+            await load()
+            setSelectedId(id)
+          }}
         />
       )}
     </div>

@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-lea
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { SG_BOUNDS, SG_VIEW, USAGE } from '../lib/constants'
+import { MAX_ZOOM } from '../lib/zoomScale'
+import ZoomPercent from './ZoomPercent'
 
 const colorOf = (id) => USAGE.find((u) => u.id === id)?.color ?? '#7a3cff'
 
@@ -51,9 +53,8 @@ export default function MapView({ venues, selected, onSelect, addMode, onPick, d
       className={`map ${mode !== 'view' ? 'adding' : ''}`}
       bounds={SG_VIEW}
       boundsOptions={{ padding: [20, 20] }}
-      zoomSnap={0.5}
-      minZoom={10}
-      maxZoom={18}
+      zoomSnap={0}
+      maxZoom={MAX_ZOOM}
       maxBounds={SG_BOUNDS}
       maxBoundsViscosity={1}
     >
@@ -64,6 +65,7 @@ export default function MapView({ venues, selected, onSelect, addMode, onPick, d
       />
       <MapEvents mode={mode} onPick={onPick} onEditMove={onEditMove} onBackgroundClick={() => onSelect(null)} />
       <FlyToSelected venue={selected} />
+      <ZoomPercent />
 
       {venues.filter((v) => v.id !== edit?.venue.id).map((v) => (
         <Marker

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { processImage } from '../lib/image'
 import { REGIONS, USAGE, LEVELS, guessRegion } from '../lib/constants'
+import { useToast } from './Toasts'
+import { friendlyError } from '../lib/errors'
 
 const todaySG = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' }) // YYYY-MM-DD
 
@@ -21,6 +23,7 @@ function Segmented({ value, onChange, options, label }) {
 // Pass `venue` to edit an existing spot; leave it out to create a new one.
 export default function PinFormModal({ venue, position, user, onClose, onSaved }) {
   const editing = !!venue
+  const toast = useToast()
   const currentLabels = (venue?.venue_labels ?? []).map((vl) => vl.labels).filter(Boolean)
   const originalIds = new Set(currentLabels.map((l) => l.id))
   const labelOf = (cat) => currentLabels.find((l) => l.category === cat)?.id ?? null
@@ -88,9 +91,13 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
   async function submit(e) {
     e.preventDefault()
     setError('')
-    if (f.name.trim().length < 2) return setError('Enter the location name.')
-    if (!shelter) return setError('Choose a shelter label.')
-    if (!legality) return setError('Choose a legality label (use "Unverified" if unsure).')
+    const fail = (msg) => {
+      setError(msg)
+      toast.error('Couldn’t save yet. Please complete the compulsory fields.')
+    }
+    if (f.name.trim().length < 2) return fail('Enter the location name.')
+    if (!shelter) return fail('Choose a shelter label.')
+    if (!legality) return fail('Choose a legality label (use "Unverified" if unsure).')
 
     setSaving(true)
     try {
@@ -146,9 +153,10 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
         if (lErr) throw lErr
       }
 
-      onSaved(venueId)
+      onSaved(venueId, f.name.trim())
     } catch (err) {
       setError(err.message)
+      toast.error(friendlyError(err, `Couldn’t save the spot: ${err.message}`))
       setSaving(false)
     }
   }

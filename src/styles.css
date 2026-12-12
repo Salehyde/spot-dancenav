@@ -1106,3 +1106,224 @@ button {
 .minimap .leaflet-control-attribution {
   font-size: 9px;
 }
+
+/* Zoom % badge, beside the +/- buttons */
+.zoom-pct {
+  position: absolute;
+  z-index: 900;
+  top: 10px;
+  left: 52px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  background-clip: padding-box;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: var(--ink);
+  pointer-events: none;
+  user-select: none;
+}
+.zoom-pct strong {
+  min-width: 3.4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status messages */
+.toasts {
+  position: fixed;
+  z-index: 3000;
+  bottom: 36px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--toast-edge);
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  box-shadow: 0 8px 24px #1c16332e;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  animation: toast-in 0.2s ease-out;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.toast-success {
+  --toast-bg: #e3f6ec;
+  --toast-edge: #9fd8b8;
+  --toast-ink: #0f5132;
+}
+.toast-error {
+  --toast-bg: #fde8e8;
+  --toast-edge: #f3b0b0;
+  --toast-ink: #8a1c1c;
+}
+.toast-info {
+  --toast-bg: #e4f0ff;
+  --toast-edge: #a7c9f5;
+  --toast-ink: #123e75;
+}
+.toast-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--toast-ink);
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  margin-top: 1px;
+}
+.toast-text {
+  flex: 1;
+}
+.toast-close {
+  flex: none;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0 4px;
+  opacity: 0.7;
+}
+.toast-close:hover {
+  opacity: 1;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 768px) {
+  .toasts {
+    bottom: auto;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .toast.leaving {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+    transition: opacity 0.3s;
+  }
+}
+
+/* Guide button and pop-up */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.guide-btn {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.guide-q {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.guide {
+  max-width: 560px;
+}
+.guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.guide section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.guide h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.guide p {
+  margin: 0;
+  line-height: 1.55;
+}
+.guide-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.5;
+}
+.guide-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.guide-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.guide-cta {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-weight: 500;
+}
+.guide-cta a {
+  color: var(--accent);
+  font-weight: 700;
+}
+@media (max-width: 768px) {
+  .guide-label {
+    display: none;
+  }
+  .guide-btn {
+    padding: 4px 8px;
+  }
+  .brand {
+    gap: 8px;
+  }
+}

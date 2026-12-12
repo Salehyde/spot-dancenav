@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useToast } from './Toasts'
+import { friendlyError } from '../lib/errors'
 
 export default function AdminPanel({ onClose, selfId }) {
+  const toast = useToast()
   const [people, setPeople] = useState([])
   const [q, setQ] = useState('')
   const [error, setError] = useState('')
@@ -17,8 +20,13 @@ export default function AdminPanel({ onClose, selfId }) {
     const verb = role === 'admin' ? 'make an admin' : 'remove admin access from'
     if (!window.confirm(`${verb[0].toUpperCase() + verb.slice(1)} ${p.display_name} (${p.email})?`)) return
     const { error } = await supabase.rpc('admin_set_role', { target: p.id, new_role: role })
-    if (error) setError(error.message)
-    else load()
+    if (error) {
+      setError(error.message)
+      toast.error(friendlyError(error, `Couldn’t change ${p.display_name}’s role: ${error.message}`))
+    } else {
+      toast.success(role === 'admin' ? `${p.display_name} is now an admin.` : `${p.display_name} is no longer an admin.`)
+      load()
+    }
   }
 
   const needle = q.trim().toLowerCase()
