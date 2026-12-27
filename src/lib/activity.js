@@ -69,6 +69,10 @@ export function shortText(e) {
     case 'admin_promoted': return `Made ${d.target_name} an admin`
     case 'admin_demoted': return `${d.target_name} is no longer an admin`
     case 'admin_removed': return `Removed admin ${d.target_name} from the database`
+    case 'admin_invited': return `Invited ${d.target_name} as an admin`
+    case 'admin_invite_resent': return `Resent the admin invite to ${d.target_name}`
+    case 'admin_invite_cancelled': return `Cancelled the admin invite for ${d.target_name}`
+    case 'admin_invite_accepted': return `${d.target_name} accepted their admin invite`
     default: return e.action
   }
 }

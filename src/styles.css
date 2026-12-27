@@ -1327,3 +1327,152 @@ button {
     gap: 8px;
   }
 }
+
+/* ===== Add to the bottom of src/styles.css ===== */
+.invite-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  background: var(--mist);
+}
+.invite-box p {
+  margin: 0;
+}
+.invite-box .row,
+.secret-box .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.invite-box input {
+  flex: 1;
+  min-width: 160px;
+  font: inherit;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.secret-box {
+  border: 2px dashed #e39b0d;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff8e6;
+  display: grid;
+  gap: 8px;
+}
+.secret-box code {
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+  background: #fff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  user-select: all;
+  width: fit-content;
+}
+.tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--mist);
+}
+.tag.expired {
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+.people .btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* ===== Password Checklist, Forgot Password Page ===== */
+.auth-single {
+  max-width: 480px;
+}
+.pw-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.pw-rules .ok {
+  color: #146c43;
+}
+.link-a {
+  color: var(--accent);
+  font-weight: 500;
+}
+.login-card .small {
+  margin: 0;
+}
+.btn.block {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* ===== PROFILE PAGE ===== */
+.profile-main {
+  max-width: 640px;
+}
+.profile-main > h1 {
+  margin-bottom: 16px;
+}
+.profile-main .login-card {
+  margin-bottom: 16px;
+}
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.kv > div {
+  display: contents;
+}
+.kv dt {
+  color: var(--muted);
+}
+.kv dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+/* Top bar: your name opens the profile (a short "Profile" label on phones) */
+.profile-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  max-width: 170px;
+}
+.pl-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-short {
+  display: none;
+}
+@media (max-width: 768px) {
+  .pl-name {
+    display: none;
+  }
+  .pl-short {
+    display: inline;
+  }
+}

@@ -142,7 +142,12 @@ export default function MapPage({ auth }) {
         <nav className="top-actions">
           {auth.user ? (
             <>
-              {auth.profile && <span className="user-name">{auth.profile.display_name}</span>}
+              {auth.profile && (
+                <Link className="btn light profile-link" to="/profile" aria-label="Your profile">
+                  <span className="pl-name">{auth.profile.display_name}</span>
+                  <span className="pl-short">Profile</span>
+                </Link>
+              )}
               <button className="btn light" onClick={() => setModal('saved')}>♥ Saved ({favIds.size})</button>
               {auth.isAdmin && (
                 <button className={`btn ${addMode ? 'active' : 'light'}`} disabled={!!edit}

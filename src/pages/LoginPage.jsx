@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { checkDisplayName, checkEmail, checkPassword } from '../lib/validation'
+import PasswordChecklist from '../components/PasswordChecklist'
+import { explainLoginError } from '../lib/errors'
 
 function MemberCard({ auth, onDone }) {
   const [mode, setMode] = useState('login')
@@ -11,23 +14,31 @@ function MemberCard({ auth, onDone }) {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const pwCheck = checkPassword(password, { email, name })
+
   async function submit(e) {
     e.preventDefault()
     setError(''); setMsg(''); setBusy(true)
     try {
+      const em = checkEmail(email)
+      if (!em.ok) throw new Error(em.message)
+
       if (mode === 'login') {
-        const { error } = await auth.signIn(email, password)
+        if (!password) throw new Error('Enter your password.')
+        const { error } = await auth.signIn(em.value, password)
         if (error) throw error
         onDone()
       } else {
-        if (name.trim().length < 2) throw new Error('Enter a display name.')
-        const { data, error } = await auth.signUp(email, password, name.trim())
+        const nm = checkDisplayName(name)
+        if (!nm.ok) throw new Error(nm.message)
+        if (!pwCheck.ok) throw new Error('Choose a password that meets every rule below.')
+        const { data, error } = await auth.signUp(em.value, password, nm.value)
         if (error) throw error
         if (data.session) onDone()
         else setMsg('Check your email to confirm your account, then log in.')
       }
     } catch (err) {
-      setError(err.message)
+      setError(explainLoginError(err))
     } finally {
       setBusy(false)
     }
@@ -54,19 +65,24 @@ function MemberCard({ auth, onDone }) {
       <button type="button" className="btn google" onClick={google}>Continue with Google</button>
       <div className="divider">or use email</div>
 
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         {mode === 'signup' && (
           <label>Display name
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required />
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="nickname" required />
           </label>
         )}
         <label>Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254}
+            autoComplete="email" required />
         </label>
         <label>Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={128}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
         </label>
+        {mode === 'signup' && <PasswordChecklist rules={pwCheck.rules} />}
+        {mode === 'login' && (
+          <p className="small"><Link className="link-a" to="/forgot-password">Forgot your password?</Link></p>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         {msg && <p className="success">{msg}</p>}
         <button className="btn primary block" disabled={busy}>{mode === 'login' ? 'Log in' : 'Create account'}</button>
@@ -86,7 +102,10 @@ function AdminCard({ auth, onDone, holdRedirect }) {
     setError(''); setBusy(true)
     holdRedirect.current = true // stop the page redirecting before we've checked the role
     try {
-      const { data, error } = await auth.signIn(email, password)
+      const em = checkEmail(email)
+      if (!em.ok) throw new Error(em.message)
+      if (!password) throw new Error('Enter your password.')
+      const { data, error } = await auth.signIn(em.value, password)
       if (error) throw error
       const { data: prof } = await supabase.from('profiles').select('role').eq('id', data.user.id).single()
       if (!['admin', 'superadmin'].includes(prof?.role)) {
@@ -96,7 +115,7 @@ function AdminCard({ auth, onDone, holdRedirect }) {
       holdRedirect.current = false
       onDone()
     } catch (err) {
-      setError(err.message)
+      setError(explainLoginError(err))
     } finally {
       holdRedirect.current = false
       setBusy(false)
@@ -107,13 +126,16 @@ function AdminCard({ auth, onDone, holdRedirect }) {
     <section className="login-card admin">
       <h2>Admin</h2>
       <p className="muted">Add and edit spots. Admin access is by invitation only.</p>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <label>Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254}
+            autoComplete="email" required />
         </label>
         <label>Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={128}
+            autoComplete="current-password" required />
         </label>
+        <p className="small"><Link className="link-a" to="/forgot-password">Forgot your password?</Link></p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>Log in as admin</button>
       </form>

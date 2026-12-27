@@ -1,6 +1,7 @@
 import MiniMap from './MiniMap'
 import { diffWords } from '../lib/diff'
 import { FIELD_LABELS, FIELD_ORDER, fmtValue, formatDistance, metres } from '../lib/activity'
+import { formatDMY, formatHM } from '../lib/format'
 
 function DiffText({ before, after }) {
   return (
@@ -119,6 +120,10 @@ function AdminDetail({ e }) {
     admin_promoted: `${d.target_name} was promoted from Member to Admin.`,
     admin_demoted: `${d.target_name} is no longer an admin and is now a regular member.`,
     admin_removed: `${d.target_name} (admin) was deleted from the database. Their account and saved spots are gone. Pins they posted remain and show “Unknown” as the poster.`,
+    admin_invited: `${d.target_name} was invited as an admin with a temporary password that works until ${d.expires_at ? `${formatDMY(d.expires_at)} ${formatHM(d.expires_at)}` : 'it expires'}.`,
+    admin_invite_resent: `${d.target_name} was sent a new temporary password, valid until ${d.expires_at ? `${formatDMY(d.expires_at)} ${formatHM(d.expires_at)}` : 'it expires'}. The old one no longer works.`,
+    admin_invite_cancelled: `The invite for ${d.target_name} was cancelled and the account was removed.`,
+    admin_invite_accepted: `${d.target_name} chose their own password and now has admin access.`,
   }[e.action]
   return (
     <div>
