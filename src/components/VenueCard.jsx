@@ -10,6 +10,8 @@ export default function VenueCard({ venue, isFav, onToggleFav, canEdit, canDelet
     .filter(Boolean)
     .sort((a, b) => ORDER[a.category] - ORDER[b.category])
 
+  const isStudio = venue.usage_type === 'studio'
+  const studioUrl = isStudio && /^https?:\/\//i.test(venue.studio_url ?? '') ? venue.studio_url : null
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`
 
   return (
@@ -23,8 +25,9 @@ export default function VenueCard({ venue, isFav, onToggleFav, canEdit, canDelet
           <span className="dot" /> {usage.label}
         </p>
 
-        <StepMeter label="Crowd level" level={venue.crowd_level} kind="crowd" />
+        {!isStudio && venue.crowd_level != null && <StepMeter label="Crowd level" level={venue.crowd_level} kind="crowd" />}
         <StepMeter label="Popularity" level={venue.popularity} kind="pop" />
+        {isStudio && venue.price_note && <p className="best-time"><strong>Price:</strong> {venue.price_note}</p>}
         {venue.best_time && <p className="best-time"><strong>Best time:</strong> {venue.best_time}</p>}
 
         <ul className="chips">
@@ -43,11 +46,14 @@ export default function VenueCard({ venue, isFav, onToggleFav, canEdit, canDelet
           <br />Last verified {new Date(venue.last_verified).toLocaleDateString('en-SG', { dateStyle: 'medium' })}
         </p>
         <p className="disclaimer">
-          Rules and crowds change. Check with the venue or relevant authority before you film or practise.
+          {isStudio
+            ? 'Prices and availability can change. Check with the studio before you book.'
+            : 'Rules and crowds change. Check with the venue or relevant authority before you film or practise.'}
         </p>
 
         <div className="card-actions">
-          <a className="btn primary" href={directions} target="_blank" rel="noreferrer">Get directions</a>
+          {studioUrl && <a className="btn primary" href={studioUrl} target="_blank" rel="noopener noreferrer">Visit studio page</a>}
+          <a className={`btn ${studioUrl ? '' : 'primary'}`} href={directions} target="_blank" rel="noreferrer">Get directions</a>
           <button className={`btn heart ${isFav ? 'on' : ''}`} aria-pressed={isFav} onClick={() => onToggleFav(venue)}>
             {isFav ? '♥ Saved' : '♡ Save'}
           </button>

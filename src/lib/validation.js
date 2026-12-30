@@ -44,3 +44,18 @@ export function checkPassword(pw, ctx = {}) {
   ]
   return { ok: rules.every((r) => r.pass), rules }
 }
+
+// A studio's website. Only http and https links are accepted, so nothing like "javascript:" can be saved.
+export const URL_MAX = 300
+
+export function checkUrl(raw) {
+  let value = String(raw ?? '').trim()
+  if (!value) return { ok: false, value, message: 'Enter the studio’s website link.' }
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = `https://${value}` // "studio.com" becomes "https://studio.com"
+  const bad = { ok: false, value, message: 'Enter a valid link, like https://studio.com.' }
+  let u
+  try { u = new URL(value) } catch { return bad }
+  if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.') || /\s/.test(value)) return bad
+  if (u.href.length > URL_MAX) return { ok: false, value, message: 'That link is too long.' }
+  return { ok: true, value: u.href }
+}

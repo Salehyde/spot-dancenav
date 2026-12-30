@@ -13,13 +13,17 @@ export const SHORT_MAX = 60 // longest "Activity Short Description" shown in the
 
 export const FIELD_LABELS = {
   name: 'Name', usage_type: 'Usage', region: 'Region', crowd_level: 'Crowd level',
-  popularity: 'Popularity', best_time: 'Best time', description: 'Description', last_verified: 'Last verified',
+  popularity: 'Popularity', price_note: 'Price', studio_url: 'Studio link', best_time: 'Best time',
+  description: 'Description', last_verified: 'Last verified',
 }
 export const FIELD_ORDER = Object.keys(FIELD_LABELS)
+// Left out of the "whole pin" views when empty (crowd level and best time don't apply to studios, and vice versa)
+export const OPTIONAL_WHEN_EMPTY = ['crowd_level', 'best_time', 'price_note', 'studio_url']
 
 const FIELD_WORDS = {
   name: 'name', usage_type: 'usage', region: 'region', crowd_level: 'crowd level', popularity: 'popularity',
   best_time: 'best time', description: 'description', last_verified: 'verified date', location: 'location',
+  price_note: 'price', studio_url: 'studio link',
 }
 
 export const quote = (s) => `“${s}”`

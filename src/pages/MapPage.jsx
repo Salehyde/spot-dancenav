@@ -76,7 +76,7 @@ export default function MapPage({ auth }) {
 
   const filtered = useMemo(() => venues.filter((v) =>
     (region === 'all' || v.region === region) &&
-    (usage === 'all' || v.usage_type === usage || v.usage_type === 'both')
+    (usage === 'all' || v.usage_type === usage || (v.usage_type === 'both' && usage !== 'studio'))
   ), [venues, region, usage])
 
   const selected = filtered.find((v) => v.id === selectedId) ?? null

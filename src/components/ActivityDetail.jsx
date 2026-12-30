@@ -1,6 +1,8 @@
 import MiniMap from './MiniMap'
 import { diffWords } from '../lib/diff'
-import { FIELD_LABELS, FIELD_ORDER, fmtValue, formatDistance, metres } from '../lib/activity'
+import { FIELD_LABELS, FIELD_ORDER, OPTIONAL_WHEN_EMPTY, fmtValue, formatDistance, metres } from '../lib/activity'
+
+const isEmpty = (v) => v === null || v === undefined || v === ''
 import { formatDMY, formatHM } from '../lib/format'
 
 function DiffText({ before, after }) {
@@ -25,7 +27,7 @@ function PinSummary({ pin, labels }) {
     <div className="act-pin">
       {pin.image_url && <img className="act-thumb" src={pin.image_url} alt={`Photo of ${pin.name}`} />}
       <dl className="act-dl">
-        {FIELD_ORDER.map((k) => (
+        {FIELD_ORDER.filter((k) => !(OPTIONAL_WHEN_EMPTY.includes(k) && isEmpty(pin[k]))).map((k) => (
           <div key={k}><dt>{FIELD_LABELS[k]}</dt><dd>{fmtValue(k, pin[k])}</dd></div>
         ))}
         <div><dt>Labels</dt><dd><Labels names={labels} /></dd></div>
@@ -44,7 +46,7 @@ function UpdateDetail({ d }) {
   const unchangedLabels = (d.labels_now ?? []).filter((l) => !added.includes(l))
 
   const changedKeys = FIELD_ORDER.filter((k) => changes[k])
-  const unchangedKeys = FIELD_ORDER.filter((k) => !changes[k])
+  const unchangedKeys = FIELD_ORDER.filter((k) => !changes[k] && !(OPTIONAL_WHEN_EMPTY.includes(k) && isEmpty(after[k])))
   const loc = changes.location
 
   return (

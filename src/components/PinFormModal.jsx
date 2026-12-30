@@ -4,6 +4,7 @@ import { processImage } from '../lib/image'
 import { REGIONS, USAGE, LEVELS, guessRegion } from '../lib/constants'
 import { useToast } from './Toasts'
 import { friendlyError } from '../lib/errors'
+import { checkUrl } from '../lib/validation'
 
 const todaySG = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' }) // YYYY-MM-DD
 
@@ -37,6 +38,8 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
     popularity: venue?.popularity ?? 2,
     description: venue?.description ?? '',
     bestTime: venue?.best_time ?? '',
+    price: venue?.price_note ?? '',
+    link: venue?.studio_url ?? '',
   })
   const [shelter, setShelter] = useState(labelOf('shelter'))
   const [legality, setLegality] = useState(labelOf('legality'))
@@ -55,6 +58,7 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
     supabase.from('labels').select('*').order('id').then(({ data }) => setLabels(data ?? []))
   }, [])
 
+  const isStudio = f.usage === 'studio'
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
   const byCat = (c) => labels.filter((l) => l.category === c)
 
@@ -96,8 +100,16 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
       toast.error('Couldn’t save yet. Please complete the compulsory fields.')
     }
     if (f.name.trim().length < 2) return fail('Enter the location name.')
-    if (!shelter) return fail('Choose a shelter label.')
-    if (!legality) return fail('Choose a legality label (use "Unverified" if unsure).')
+    // Shelter and legality tags describe public spots, so they are optional for rental studios
+    if (!isStudio && !shelter) return fail('Choose a shelter label.')
+    if (!isStudio && !legality) return fail('Choose a legality label (use "Unverified" if unsure).')
+    let studioUrl = null
+    if (isStudio) {
+      if (f.price.trim().length < 2) return fail('Enter a short price description, for example “From $25 an hour”.')
+      const u = checkUrl(f.link)
+      if (!u.ok) return fail(u.message)
+      studioUrl = u.value
+    }
 
     setSaving(true)
     try {
@@ -114,10 +126,12 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
         name: f.name.trim(),
         usage_type: f.usage,
         region: f.region,
-        crowd_level: f.crowd,
+        crowd_level: isStudio ? null : f.crowd,
         popularity: f.popularity,
         description: f.description.trim() || null,
-        best_time: f.bestTime.trim() || null,
+        best_time: isStudio ? null : (f.bestTime.trim() || null),
+        price_note: isStudio ? f.price.trim() : null,
+        studio_url: studioUrl,
         image_url,
         lat: position.lat,
         lng: position.lng,
@@ -139,7 +153,7 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
       }
 
       // Only touch the labels that actually changed
-      const wanted = new Set([shelter, legality, ...features])
+      const wanted = new Set([shelter, legality, ...features].filter((id) => id != null))
       const toAdd = [...wanted].filter((id) => !originalIds.has(id))
       const toRemove = [...originalIds].filter((id) => !wanted.has(id))
       if (toRemove.length) {
@@ -187,22 +201,37 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
           </select>
         </label>
 
-        <fieldset><legend>Crowd level *</legend>
-          <Segmented label="Crowd level" value={f.crowd} onChange={set('crowd')}
-            options={LEVELS.map((l, i) => ({ value: i + 1, label: l }))} />
-        </fieldset>
+        {!isStudio && (
+          <fieldset><legend>Crowd level *</legend>
+            <Segmented label="Crowd level" value={f.crowd} onChange={set('crowd')}
+              options={LEVELS.map((l, i) => ({ value: i + 1, label: l }))} />
+          </fieldset>
+        )}
 
         <fieldset><legend>Popularity *</legend>
           <Segmented label="Popularity" value={f.popularity} onChange={set('popularity')}
             options={LEVELS.map((l, i) => ({ value: i + 1, label: l }))} />
         </fieldset>
 
-        <fieldset><legend>Shelter *</legend>
+        {isStudio && (
+          <>
+            <label>Price (short description) *
+              <input value={f.price} onChange={(e) => set('price')(e.target.value)} maxLength={120}
+                placeholder="e.g. From $25 an hour" />
+            </label>
+            <label>Studio link *
+              <input value={f.link} onChange={(e) => set('link')(e.target.value)} maxLength={300}
+                inputMode="url" placeholder="https://…" />
+            </label>
+          </>
+        )}
+
+        <fieldset><legend>Shelter{isStudio ? ' (optional)' : ' *'}</legend>
           <Segmented label="Shelter" value={shelter} onChange={setShelter}
             options={byCat('shelter').map((l) => ({ value: l.id, label: l.name }))} />
         </fieldset>
 
-        <fieldset><legend>Legality *</legend>
+        <fieldset><legend>Legality{isStudio ? ' (optional)' : ' *'}</legend>
           <Segmented label="Legality" value={legality} onChange={setLegality}
             options={byCat('legality').map((l) => ({ value: l.id, label: l.name }))} />
         </fieldset>
@@ -217,9 +246,11 @@ export default function PinFormModal({ venue, position, user, onClose, onSaved }
           </div>
         </fieldset>
 
-        <label>Best time to go (optional)
-          <input value={f.bestTime} onChange={(e) => set('bestTime')(e.target.value)} maxLength={120} placeholder="e.g. Weekday mornings" />
-        </label>
+        {!isStudio && (
+          <label>Best time to go (optional)
+            <input value={f.bestTime} onChange={(e) => set('bestTime')(e.target.value)} maxLength={120} placeholder="e.g. Weekday mornings" />
+          </label>
+        )}
 
         <label>Description (optional)
           <textarea rows={4} value={f.description} onChange={(e) => set('description')(e.target.value)} maxLength={1000} />

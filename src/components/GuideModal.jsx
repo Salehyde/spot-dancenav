@@ -20,7 +20,7 @@ export default function GuideModal({ loggedIn, onClose }) {
 
         <section>
           <h3>Find a spot</h3>
-          <p>Each pin is a place in Singapore to practise dance or film covers. Click or tap a pin to open its card.</p>
+          <p>Each pin is a place in Singapore to practise dance or film covers, or a studio you can rent. Click or tap a pin to open its card.</p>
           <ul className="guide-legend">
             {USAGE.map((u) => (
               <li key={u.id}><span className="dot" style={{ '--c': u.color }} /> {u.label}</li>
@@ -34,6 +34,7 @@ export default function GuideModal({ loggedIn, onClose }) {
             <li><strong>Crowd level</strong> and <strong>Popularity</strong> each have three steps, from Low to High.</li>
             <li><strong>Labels</strong> show whether it is sheltered, whether practising or filming is allowed there, and extras like mirrors.</li>
             <li>You’ll also see the best time to go, who posted the spot, and when it was last checked.</li>
+            <li><strong>Studio - Rental</strong> pins (yellow) show a price and a link to the studio instead of a crowd level, so you can check or enquire about a space.</li>
             <li><strong>Get directions</strong> opens Google Maps at the pin. Rules change, so check with the venue or the relevant authority before you film or practise.</li>
           </ul>
         </section>
