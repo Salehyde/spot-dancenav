@@ -18,7 +18,5 @@ Map of places in Singapore to practise dance or film K-pop covers. React + Vite 
 ## Deploy
 Push to GitHub, import into Vercel or Netlify, add the same two env vars. In Supabase > Authentication > URL Configuration, add your live URL.
 
-## Known gaps
-- `src/data/singapore.json` is a rough hand-drawn outline. Swap in an accurate boundary (e.g. from data.gov.sg) later.
-- Deleting a pin doesn't delete its image from storage yet.
-- No pin editing yet (delete and re-add).
+
+
